@@ -332,6 +332,12 @@ Options:
                                   serving. 0 to disable.  [env var:
                                   GRANIAN_STATIC_PATH_EXPIRES; default: 86400;
                                   x>=0]
+  --static-path-precompressed [zstd|br|gzip]
+                                  Serve precompressed variants of static files
+                                  (eg: style.css.br) for the given
+                                  encoding(s), when accepted by the client.
+                                  The order of the values sets the preference.
+                                  [env var: GRANIAN_STATIC_PATH_PRECOMPRESSED]
   --metrics / --no-metrics        Enable the prometheus metrics exporter.
                                   [env var: GRANIAN_METRICS_ENABLED; default:
                                   (disabled)]
@@ -523,6 +529,20 @@ $ granian \
 ```
 
 > **Note:** while Granian performs a rewrite on the target directory, the file will still be served if the request path points to it directly (in the example above, requests pointing to `/docs/somefolder` and `/docs/somefolder/index.html` will both respond with the contents of `index.html` – if present). Also, the option will enable this behavior on all the static paths defined.
+
+#### Serving precompressed files
+
+Granian can serve precompressed variants of static files in place of the original ones. Granian doesn't compress files on its own: the variants should be produced by your build pipeline, which is also responsible for keeping them up to date with the original files. The `--static-path-precompressed` option enables this behaviour for the given encodings, with `zstd`, `br` and `gzip` being the supported ones:
+
+```
+$ granian \
+    --static-path-mount assets/static \
+    --static-path-precompressed br \
+    --static-path-precompressed gzip \
+    package:app
+```
+
+With the configuration above, a request to `/static/app.js` with an `Accept-Encoding: gzip, br` header will be served with the contents of `assets/static/app.js.br` – if present – falling back to `app.js.gz` and then to `app.js`. The encoding is picked following the client's `q` values; when the client doesn't express a preference, the order of the option values is used. Responses keep the `Content-Type` of the original file and include a `Vary: Accept-Encoding` header. Since lookups aren't cached, every enabled encoding might cost an additional filesystem check per request, so you should enable only the encodings your build pipeline actually produces.
 
 ### Proxies and forwarded headers
 

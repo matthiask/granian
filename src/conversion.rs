@@ -3,7 +3,7 @@ use pyo3::{IntoPyObjectExt, prelude::*, pybacked::PyBackedStr};
 
 use crate::{
     http,
-    workers::{HTTP1Config, HTTP2Config},
+    workers::{HTTP1Config, HTTP2Config, StaticFilesConfig},
 };
 
 pub(crate) struct Utf8BytesToPy(pub tokio_tungstenite::tungstenite::Utf8Bytes);
@@ -112,4 +112,21 @@ pub(crate) fn headers_from_py(inp: Vec<(PyBackedStr, PyBackedStr)>) -> header::H
     }
     headers.entry(header::SERVER).or_insert(http::HV_SERVER);
     headers
+}
+
+pub(crate) fn worker_static_files_config_from_py(
+    py: Python,
+    cfg: Option<Py<PyAny>>,
+) -> PyResult<Option<StaticFilesConfig>> {
+    let Some(cfg) = cfg else { return Ok(None) };
+    let precompressed: Vec<String> = cfg.getattr(py, "precompressed")?.extract(py)?;
+    Ok(Some(StaticFilesConfig {
+        mounts: cfg.getattr(py, "mounts")?.extract(py)?,
+        dir_to_file: cfg.getattr(py, "dir_to_file")?.extract(py)?,
+        expires: cfg.getattr(py, "expires")?.extract(py)?,
+        precompressed: precompressed
+            .iter()
+            .filter_map(|name| crate::files::Encoding::ALL.into_iter().find(|enc| enc.matches(name)))
+            .collect(),
+    }))
 }

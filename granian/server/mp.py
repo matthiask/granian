@@ -22,6 +22,7 @@ from .._granian import (
 from .._internal import load_env
 from .._types import SSLCtx
 from ..asgi import LifespanProtocol, _callback_wrapper as _asgi_call_wrap
+from ..files import StaticFilesSettings
 from ..rsgi import _callback_wrapper as _rsgi_call_wrap, _callbacks_from_target as _rsgi_cbs_from_target
 from ..wsgi import _callback_wrapper as _wsgi_call_wrap
 from .common import (
@@ -131,7 +132,7 @@ class MPServer(AbstractServer[WorkerProcess]):
         http1_settings: HTTP1Settings | None,
         http2_settings: HTTP2Settings | None,
         websockets: bool,
-        static_path: tuple[str, str, str | None, str | None] | None,
+        static_path: StaticFilesSettings | None,
         log_access_fmt: str | None,
         ssl_ctx: SSLCtx,
         scope_opts: dict[str, Any],
@@ -195,7 +196,7 @@ class MPServer(AbstractServer[WorkerProcess]):
         http1_settings: HTTP1Settings | None,
         http2_settings: HTTP2Settings | None,
         websockets: bool,
-        static_path: tuple[str, str, str | None] | None,
+        static_path: StaticFilesSettings | None,
         log_access_fmt: str | None,
         ssl_ctx: SSLCtx,
         scope_opts: dict[str, Any],
@@ -268,7 +269,7 @@ class MPServer(AbstractServer[WorkerProcess]):
         http1_settings: HTTP1Settings | None,
         http2_settings: HTTP2Settings | None,
         websockets: bool,
-        static_path: tuple[str, str, str | None] | None,
+        static_path: StaticFilesSettings | None,
         log_access_fmt: str | None,
         ssl_ctx: SSLCtx,
         scope_opts: dict[str, Any],
@@ -336,7 +337,7 @@ class MPServer(AbstractServer[WorkerProcess]):
         http1_settings: HTTP1Settings | None,
         http2_settings: HTTP2Settings | None,
         websockets: bool,
-        static_path: tuple[str, str, str | None] | None,
+        static_path: StaticFilesSettings | None,
         log_access_fmt: str | None,
         ssl_ctx: SSLCtx,
         scope_opts: dict[str, Any],

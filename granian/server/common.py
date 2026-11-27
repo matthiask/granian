@@ -19,6 +19,7 @@ from .._internal import build_env_loader, load_target
 from .._signals import set_main_signals
 from ..constants import HTTPModes, Interfaces, Loops, RuntimeModes, SSLProtocols, TaskImpl
 from ..errors import ConfigurationError, PidFileError
+from ..files import PRECOMPRESSED_ENCODINGS, StaticFilesSettings
 from ..http import HTTP1Settings, HTTP2Settings
 from ..log import DEFAULT_ACCESSLOG_FMT, LogLevels, configure_logging, logger
 from ..net import SocketSpec, UnixSocketSpec
@@ -136,6 +137,7 @@ class AbstractServer(Generic[WT]):
         static_path_mount: Sequence[Path] | None = None,
         static_path_dir_to_file: str | None = None,
         static_path_expires: int = 86400,
+        static_path_precompressed: Sequence[str] | None = None,
         metrics_enabled: bool = False,
         metrics_scrape_interval: int = 15,
         metrics_address: str = '127.0.0.1',
@@ -193,7 +195,7 @@ class AbstractServer(Generic[WT]):
         self.factory = factory
         self.working_dir = working_dir
         self.env_files = env_files or ()
-        self.static_path = None
+        self.static_path: StaticFilesSettings | None = None
         self.metrics_enabled = metrics_enabled
         self.metrics_scrape_interval = metrics_scrape_interval
         self.metrics_address = metrics_address
@@ -220,6 +222,7 @@ class AbstractServer(Generic[WT]):
                 static_path_mount,
                 static_path_dir_to_file,
                 (str(static_path_expires) if static_path_expires else None),
+                static_path_precompressed or [],
             )
         self.build_ssl_context(
             ssl_cert, ssl_key, ssl_key_password, ssl_protocol_min, ssl_ca, ssl_crl or [], ssl_client_verify
@@ -246,23 +249,32 @@ class AbstractServer(Generic[WT]):
         paths: Sequence[Path],
         dir_to_file: str | None,
         expires: str | None,
+        precompressed: Sequence[str],
     ):
         if not paths:
             return
+        if isinstance(precompressed, str):
+            precompressed = [precompressed]
+        precompressed = list(dict.fromkeys(precompressed))
+        if invalid := [enc for enc in precompressed if enc not in PRECOMPRESSED_ENCODINGS]:
+            logger.error(f'Unsupported static path precompressed encodings: {", ".join(invalid)}')
+            raise ConfigurationError('static_path_precompressed')
         if len(paths) == 1 and not routes:
-            self.static_path = (
-                [('/static', str(paths[0].resolve()))],
-                dir_to_file,
-                expires,
+            self.static_path = StaticFilesSettings(
+                mounts=[('/static', str(paths[0].resolve()))],
+                dir_to_file=dir_to_file,
+                expires=expires,
+                precompressed=precompressed,
             )
             return
         if len(paths) != len(routes):
             logger.error('Static path routes and mounts should have the same length')
             raise ConfigurationError('static_path')
-        self.static_path = (
-            [(routes[idx], str(path.resolve())) for idx, path in enumerate(paths)],
-            dir_to_file,
-            expires,
+        self.static_path = StaticFilesSettings(
+            mounts=[(routes[idx], str(path.resolve())) for idx, path in enumerate(paths)],
+            dir_to_file=dir_to_file,
+            expires=expires,
+            precompressed=precompressed,
         )
 
     def build_ssl_context(

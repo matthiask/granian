@@ -27,6 +27,7 @@ async def _server(
     task_impl='asyncio',
     static_mount=False,
     static_rewrite=False,
+    static_precompressed=None,
 ):
     certs_path = Path.cwd() / 'tests' / 'fixtures' / 'tls'
     kwargs = {
@@ -58,6 +59,8 @@ async def _server(
             kwargs['static_path_mount'] = [(Path.cwd() / 'tests' / 'fixtures' / v[1]) for v in static_mount]
         if static_rewrite:
             kwargs['static_path_dir_to_file'] = 'index.txt'
+        if static_precompressed:
+            kwargs['static_path_precompressed'] = static_precompressed
 
     succeeded, spawn_failures = False, 0
     while spawn_failures < 3:
